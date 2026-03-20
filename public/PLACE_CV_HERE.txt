@@ -1,0 +1,6 @@
+Place your CV PDF file here as: cv.pdf
+
+The Download CV button in the Resume section points to /cv.pdf
+So the full path should be: public/cv.pdf
+
+This file (PLACE_CV_HERE.txt) can be deleted once you add your cv.pdf
