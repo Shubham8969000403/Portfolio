@@ -3,23 +3,13 @@ import { AnimSection, SectionHeader } from "../components/UI.jsx";
 import Icons from "../components/Icons.jsx";
 import portfolioData from "../data/portfolioData.js";
 
-/*
-  EmailJS setup (one-time, free):
-  1. Go to https://www.emailjs.com/ → Sign up free
-  2. Add Email Service → connect your Gmail (sh.ubham8969000403@gmail.com)
-  3. Create Email Template — use these variables: {{from_name}}, {{from_email}}, {{message}}
-  4. Copy your Service ID, Template ID, Public Key
-  5. Replace the three constants below:
-*/
-const EMAILJS_SERVICE_ID  = "YOUR_SERVICE_ID";   // e.g. "service_abc123"
-const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";  // e.g. "template_xyz456"
-const EMAILJS_PUBLIC_KEY  = "YOUR_PUBLIC_KEY";   // e.g. "abcDEFghiJKL"
+const WEB3FORMS_KEY = "ba7767dd-9a20-4bad-b48e-0265c1620a60";
 
 export default function Contact() {
-  const [form, setForm]         = useState({ name: "", email: "", message: "" });
-  const [errors, setErrors]     = useState({});
+  const [form, setForm]           = useState({ name: "", email: "", message: "" });
+  const [errors, setErrors]       = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading]   = useState(false);
+  const [loading, setLoading]     = useState(false);
   const [sendError, setSendError] = useState("");
 
   const validate = () => {
@@ -40,31 +30,28 @@ export default function Contact() {
 
     setLoading(true);
     try {
-      // Dynamically load EmailJS SDK
-      if (!window.emailjs) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
-        window.emailjs.init(EMAILJS_PUBLIC_KEY);
-      }
-
-      await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        from_name:  form.name,
-        from_email: form.email,
-        message:    form.message,
-        to_email:   "sh.ubham8969000403@gmail.com",
-        reply_to:   form.email,
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          name:       form.name,
+          email:      form.email,
+          message:    form.message,
+          subject:    `Portfolio Contact from ${form.name}`,
+          from_name:  "Portfolio Contact Form",
+          replyto:    form.email,
+        }),
       });
-
-      setSubmitted(true);
-      setForm({ name: "", email: "", message: "" });
+      const data = await res.json();
+      if (data.success) {
+        setSubmitted(true);
+        setForm({ name: "", email: "", message: "" });
+      } else {
+        throw new Error(data.message || "Submission failed");
+      }
     } catch (err) {
-      console.error("EmailJS error:", err);
-      setSendError("Failed to send message. Please email me directly at sh.ubham8969000403@gmail.com");
+      setSendError("Could not send. Please email me directly at sh.ubham8969000403@gmail.com");
     } finally {
       setLoading(false);
     }
@@ -73,8 +60,7 @@ export default function Contact() {
   const inp = {
     width: "100%", padding: "14px 16px", borderRadius: 12, fontSize: 15,
     fontFamily: "inherit", outline: "none", boxSizing: "border-box",
-    transition: "all 0.2s", background: "rgba(255,255,255,0.05)",
-    color: "#f1f5f9",
+    transition: "all 0.2s", background: "rgba(255,255,255,0.05)", color: "#f1f5f9",
   };
   const { personal } = portfolioData;
 
@@ -110,8 +96,6 @@ export default function Contact() {
                   </a>
                 ))}
               </div>
-
-              {/* Social — GitHub + LinkedIn only */}
               <p style={{ fontSize: 13, color: "#475569", marginBottom: 16, fontFamily: "'Fira Code',monospace" }}>// social</p>
               <div style={{ display: "flex", gap: 12 }}>
                 {[["github", personal.social.github], ["linkedin", personal.social.linkedin]].map(([type, url]) => (
@@ -137,8 +121,8 @@ export default function Contact() {
                 <div style={{ textAlign: "center", padding: "40px 0" }}>
                   <div style={{ fontSize: 64, marginBottom: 20 }}>🎉</div>
                   <h3 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 12px", color: "#f1f5f9" }}>Message Sent!</h3>
-                  <p style={{ color: "#94a3b8", margin: "0 0 24px" }}>
-                    Thanks for reaching out! I'll reply to <strong style={{ color: "#ff3333" }}>{form.email || "your email"}</strong> within 24 hours.
+                  <p style={{ color: "#94a3b8", margin: "0 0 24px", lineHeight: 1.7 }}>
+                    Thanks for reaching out! I'll get back to you soon.
                   </p>
                   <button onClick={() => setSubmitted(false)} style={{ padding: "10px 24px", borderRadius: 10, background: "#ff3333", color: "#fff", border: "none", cursor: "none", fontWeight: 600 }}>
                     Send Another
@@ -195,16 +179,14 @@ export default function Contact() {
                       color: "#fff", border: "none", cursor: loading ? "not-allowed" : "none",
                       fontSize: 16, fontWeight: 600, transition: "all 0.3s",
                       boxShadow: "0 4px 20px rgba(255,51,51,0.3)",
+                      opacity: loading ? 0.7 : 1,
                     }}
                   >
-                    {loading
-                      ? <><span style={{ animation: "spin 1s linear infinite", display: "inline-block" }}>⏳</span> Sending...</>
-                      : <><Icons.Send /> Send Message</>
-                    }
+                    {loading ? "Sending..." : <><Icons.Send /> Send Message</>}
                   </button>
 
                   <p style={{ fontSize: 12, color: "rgba(255,255,255,0.2)", textAlign: "center", fontFamily: "'Fira Code',monospace", margin: 0 }}>
-                    // powered by EmailJS — message goes directly to my Gmail
+                    // message goes directly to my Gmail
                   </p>
                 </div>
               )}
@@ -212,7 +194,7 @@ export default function Contact() {
           </AnimSection>
         </div>
       </div>
-      <style>{`@media(max-width:768px){.contact-grid{grid-template-columns:1fr!important}}@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
+      <style>{`@media(max-width:768px){.contact-grid{grid-template-columns:1fr!important}}`}</style>
     </section>
   );
 }
